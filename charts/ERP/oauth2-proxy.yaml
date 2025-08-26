@@ -1,0 +1,33 @@
+# Chart: oauth2-proxy/oauth2-proxy
+config:
+  clientID: "mrp-oauth2-proxy"
+  clientSecret: "24kt1yAjnA40RgaWlS9ph64aLpn198aD"
+  cookieSecret: "QTjUb0byi293Nec8v+zUKGRIVG6w7aiYhNxms+oeyUg="
+  provider: "keycloak-oidc"
+  oidcIssuerURL: "http://keycloak.local:8080/realms/mrp"
+  # Redirect back here after login. We’ll hang oauth2-proxy off the API host.
+  redirectURL: "http://api.mrp.local/oauth2/callback"
+  scope: "openid profile email"
+  # Cookie settings
+  cookie:
+    name: "_mrp_oauth2"
+    secure: true         # must be true when you have TLS on the API host
+    httponly: true
+    samesite: "lax"
+  # Forward identity to upstream (Ingress will pass these on)
+  setAuthorizationHeader: true
+  passAuthorizationHeader: true
+  passUserHeaders: true
+  setXAuthRequest: true
+  extraArgs:
+    - "--cookie-refresh=10m"
+    - "--cookie-expire=168h"             # 7 days
+    - "--oidc-groups-claim=roles"        # we mapped realm roles to 'roles'
+    - "--pass-access-token=true"         # make access token available to upstream
+    - "--ssl-insecure-skip-verify=false" # set true only if Keycloak has self-signed cert in dev
+
+service:
+  type: ClusterIP
+
+ingress:
+  enabled: false   # we’ll call it internally from the API Ingress in Step 3

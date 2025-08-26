@@ -35,15 +35,13 @@ JOIN mrp.bom_items     bi ON bi.header_id = bh.id
 JOIN mrp.materials     c  ON c.id  = bi.component_material_id
 JOIN mrp.plants        pl ON pl.id = bh.plant_id
 WHERE pl.code = $1
-  AND p.code = ANY($2::text[])              -- <— multi-parent filter
+  AND p.code = ANY($2::text[])              
   AND bh.usage = 1
   AND bh.status = 'RELEASED'
-  AND bh.valid_from <= CURRENT_DATE
+  AND bh.valid_from
   AND (bh.valid_to IS NULL OR bh.valid_to > CURRENT_DATE)
 ORDER BY parent, child;`
 
-		// With pgx stdlib this usually works directly with []string.
-		// If you’re on lib/pq, wrap with pq.Array(materialList).
 		rows, err := db.QueryContext(r.Context(), q, plantCode, materialList)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -93,20 +91,19 @@ func BOMExplode(db *sql.DB) http.HandlerFunc {
 
 		const sqlCTE = `
 WITH RECURSIVE
--- 1) Resolve the plant we’re working in
 p AS (
   SELECT id AS plant_id
   FROM mrp.plants
-  WHERE code = $1   -- change to your plant code
+  WHERE code = $1  
 ),
 
--- 2) Pull all parent→child edges for this plant’s RELEASED production BOMs
 edges AS (
   SELECT
     h.material_id            AS parent_id,
     bi.component_material_id AS child_id,
     bi.qty_per::numeric      AS qty_per,
     COALESCE(bi.scrap_pct,0)::numeric AS scrap_pct
+    bi.
   FROM mrp.bom_headers h
   JOIN mrp.bom_items bi ON bi.header_id = h.id
   JOIN p ON p.plant_id = h.plant_id
@@ -114,7 +111,6 @@ edges AS (
     AND h.status = 'RELEASED'
 ),
 
--- 3) Identify the header we’re exploding and its base quantity
 hdr AS (
   SELECT
     h.material_id,
@@ -123,7 +119,7 @@ hdr AS (
   FROM mrp.bom_headers h
   JOIN mrp.materials m ON m.id = h.material_id
   JOIN p ON p.plant_id = h.plant_id
-  WHERE m.code = $2   -- change to your header code
+  WHERE m.code = $2 
     AND h.usage = 1
     AND h.status = 'RELEASED'
 ),
@@ -135,13 +131,12 @@ bt(lvl, parent_id, node_id, factor, path) AS (
     0 AS lvl,
     h.material_id AS parent_id,
     h.material_id AS node_id,
-    ($3::numeric / h.base_qty) AS factor,   -- change 1000 to your required qty
+    ($3::numeric / h.base_qty) AS factor,
     ARRAY[h.material_id]::uuid[] AS path
   FROM hdr h
 
   UNION ALL
 
-  -- 4b) Recursive step: descend into children
   SELECT
     bt.lvl + 1,
     bt.node_id,
@@ -150,10 +145,9 @@ bt(lvl, parent_id, node_id, factor, path) AS (
     bt.path || e.child_id
   FROM bt
   JOIN edges e ON e.parent_id = bt.node_id
-  WHERE NOT e.child_id = ANY(bt.path)   -- cycle guard
+  WHERE NOT e.child_id = ANY(bt.path)
 ),
 
--- 5) Map IDs to material codes
 out AS (
   SELECT
     bt.lvl,
@@ -165,7 +159,6 @@ out AS (
   JOIN mrp.materials cm ON cm.id = bt.node_id
 )
 
--- 6) Emit only real children
 SELECT lvl, parent_code, node_code, factor
 FROM out
 WHERE lvl > 0

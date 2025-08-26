@@ -1,0 +1,92 @@
+{{- range $v := .Values.tenantNamespaces }}
+{{-  $roleName := printf "%s-%s" "service-broker-role" $v }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $roleName }}    
+  namespace: {{ $v }}   
+rules:
+- apiGroups:
+  - ""
+  - apps
+  - extensions
+  resources:
+  - namespaces
+  - configmaps
+  - secrets
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - eventing.sap.com
+  resources:
+  - tenants
+  - tenants/status
+  - serviceinstances
+  - serviceinstances/status
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - eventing.sap.com
+  resources:
+  - messagingdomains
+  verbs:
+  - get
+  - list
+---
+{{- end }}
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: "service-broker-role-emis-inventory"
+  namespace: "emis-inventory"   
+rules:
+- apiGroups:
+  - ""
+  - apps
+  - extensions
+  resources:
+  - configmaps
+  - namespaces
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+---
+
+{{- if .Values.btpSecretsNamespace }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: "service-broker-role-btp-secrets"
+  namespace: {{ .Values.btpSecretsNamespace }} 
+rules:
+- apiGroups:
+  - ""
+  - apps
+  - extensions
+  resources:
+  - secrets
+  - configmaps
+  - namespaces
+  verbs:
+  - get
+  - watch  
+{{- end }}

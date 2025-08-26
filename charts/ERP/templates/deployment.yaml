@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "erp.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount | default 1}}
+  selector:
+    matchLabels:
+      {{- include "erp.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "erp.selectorLabels" . | nindent 8 }}
+    spec:
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecretName }}
+      serviceAccountName: {{ include "erp.name" . }}
+      volumes:
+        - name: logging-config
+          configMap:
+            defaultMode: 420
+            name: {{ .Release.Name }}-logging
+        - name: catalog
+          configMap:
+            defaultMode: 420
+            name: {{ .Release.Name }}-catalog                  
+      containers:
+        - name: erp
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          resources:
+          {{- if .Values.resources -}}
+            {{ .Values.resources | toYaml | nindent 12 }}
+          {{- else }}
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+          {{- end}}
+          ports:
+          - containerPort: {{ .Values.port }}
+            protocol: TCP         
+          env:
+          - name: XSUAA_SECRET_NAME
+            value: {{ ((.Values.xsuaaKey).secretName) | default "eventing-xsuaa-broker-x509" }}
+          - name: AUDIT_LOG_SECRET_NAME
+            value: {{ ((.Values.auditLog).secretName) | default "eventing-audit-log-x509" }}
+          - name: AUDIT_LOG_ENABLED
+            value: {{ ((.Values.auditLog).enabled) | default "false" | quote }}
+          - name: MANAGEMENT_CREDENTIALS_ENABLED
+            value: {{ ((.Values.managementCredentials).enabled) | default "false" | quote }}
+          - name: GATEWAY_BASE_DOMAIN
+            value: {{ (.Values.baseDomain) | default "a.eventmesh.integration.cloud.sap" }}
+          - name: ENV_HUB_MGMT_URL
+            value: {{ ((.Values.gatewayURLs).managementHubURL) | default "https://dummy1.cfapps.sap.hana.ondemand.com" }}
+          - name: ENV_MGW_URL
+            value: {{ ((.Values.gatewayURLs).messageGatewayURL) | default "wss://dummy2.cfapps.sap.hana.ondemand.com" }}
+          - name: ENV_PUBSUBGW_URL
+            value: {{ ((.Values.gatewayURLs).pubsubGatewayURL) | default "wss://dummy3.cfapps.sap.hana.ondemand.com" }}
+          volumeMounts:
+          - name: logging-config
+            readOnly: true
+            mountPath: "{{ .Values.loggingConfigStorageMountPath | default "/etc/service-broker/log-settings" }}"
+          - name: catalog
+            readOnly: true
+            mountPath: "{{ .Values.catalogStorageMountPath | default "/etc/service-broker/catalog" }}"
+
+         

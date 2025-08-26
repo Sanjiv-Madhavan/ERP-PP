@@ -42,6 +42,8 @@ func main() {
 	r.Get("/boms/{materialCode}/explode", handlers.BOMExplode(sqldb)) // ?plant=P100&qty=1
 	r.Get("/mrp/md04", handlers.MD04(sqldb))                          // ?plant=P100&material=DRINK-100
 	r.Get("/mm03", handlers.ValidateListBOMHeaderComponents(handlers.ListBOMHeaderComponents(sqldb)))
+	r.Get("/mrp/shortages", handlers.ShortageHandler(sqldb))
+	r.Get("/mrp/run", handlers.CreateShortageProposal(sqldb))
 
 	addr := ":8080"
 	log.Println("listening on", addr)

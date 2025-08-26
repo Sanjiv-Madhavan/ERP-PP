@@ -1,0 +1,59 @@
+# image related variables 
+image: ${DOCKER_REPOSITORY_URL}/${DOCKER_REPOSITORY_NAME}:${DOCKER_TAG_NAME}
+imagePullPolicy: Always
+imagePullSecretName: dmz-xbem
+imagePullSecretValue: e30K
+
+# Number of pods to run for service-broker
+# default is 1
+replicaCount: 1
+
+# label to inject istio sidecar
+istioInjectionLabel: "istio.io/rev: production"
+
+# resource limits and request for service-broker container
+resources:
+   limits:
+     memory: "256Mi"
+     cpu: "200m"
+   requests:
+     memory: "128Mi"
+     cpu: "100m"
+
+port: 8080
+
+loggingConfigStorageMountPath: "/etc/service-broker/log-settings"
+  # For zap log levels, refer: https://pkg.go.dev/go.uber.org/zap#pkg-constants
+logging:
+    logLevel: "info"
+    development: "true"
+
+# auditLog sets auditLog properties in service-broker
+auditLog:
+   enabled: false # set true to enable audit logs
+   secretName: eventing-audit-log-x509
+
+# xsuaaKey sets xsuaa properties in service-broker like xsuaasecretName
+xsuaaKey:
+   secretName: eventing-xsuaa-broker-x509
+
+catalogStorageMountPath: "/etc/service-broker/catalog"
+
+tenantNamespaces: 
+   - emis-tenants-0
+
+#btpSecretsNamespace, namespace where btp-secrets exists
+btpSecretsNamespace: emis-btp-secrets
+
+
+gatewayURLs:
+    managementHubURL: https://dummy1.cfapps.sap.hana.ondemand.com
+    messageGatewayURL: wss://dummy2.cfapps.sap.hana.ondemand.com
+    pubsubGatewayURL: wss://dummy3.cfapps.sap.hana.ondemand.com
+
+#catalogServiceName, name of the service in the catalog
+catalogServiceName: event-mesh-message-client
+
+# managementCredentials sets management credentials properties in service-broker
+managementCredentials:
+   enabled: false # set true to expose management credentials in service-broker

@@ -1,0 +1,10 @@
+name: service-broker
+version: 0.1.0
+description: Integration Suite Event Mesh Service Broker
+keywords:
+- Event Mesh
+sources:
+- https://github.tools.sap
+maintainers:
+- name: sap-bot
+  email: sap.bot@sap.com

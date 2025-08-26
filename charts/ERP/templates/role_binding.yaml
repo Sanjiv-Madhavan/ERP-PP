@@ -1,0 +1,52 @@
+{{ $releaseName := .Release.Name }}
+{{ $releaseNameSpace := .Release.Namespace }}
+{{- range $v := .Values.tenantNamespaces }}
+{{-  $roleName := printf "%s-%s" "service-broker-role" $v }}
+{{-  $roleBindingName := printf "%s-%s" "service-broker-rolebinding" $v }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $roleBindingName }}
+  namespace: {{ $v }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name:  {{ $roleName }}
+subjects:
+- kind: ServiceAccount
+  name: {{ $releaseName }} 
+  namespace: {{ $releaseNameSpace }} 
+---  
+{{- end }}
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: "service-broker-rolebinding-emis-inventory"
+  namespace: "emis-inventory"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name:  "service-broker-role-emis-inventory"
+subjects:
+- kind: ServiceAccount
+  name: {{ $releaseName }} 
+  namespace: {{ $releaseNameSpace }} 
+---
+
+{{- if .Values.btpSecretsNamespace }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: "service-broker-rolebinding-btp-secrets"
+  namespace: {{ .Values.btpSecretsNamespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name:  "service-broker-role-btp-secrets"
+subjects:
+- kind: ServiceAccount
+  name: {{ $releaseName }} 
+  namespace: {{ $releaseNameSpace }} 
+{{- end }}
